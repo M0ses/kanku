@@ -268,6 +268,7 @@ sub process_template {
 
     $vars->{domain}->{hostshare} = "
     <filesystem type='mount' accessmode='".$self->accessmode_9p."'>
+      <driver type='path' cache='fscache'/>
       <source dir='$hd9p'/>
       <target dir='kankushare'/>
       <alias name='fs0'/>
