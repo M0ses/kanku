@@ -114,9 +114,20 @@ sub listen {
     },
   };
 
-  # Declare queue, letting the server auto-generate one and collect the name
+  # Declare queue, letting the server auto-generate one and collect the name.
+  # In RabbitMQ 4.x+, transient non-exclusive queues are deprecated and
+  # rejected with error 541 (INTERNAL_ERROR). Declare exclusive queue.
   $logger->info("Declaring queue");
-  $self->_queuename($self->_mq->queue_declare($self->channel, ""));
+  $self->_queuename(
+    $self->_mq->queue_declare(
+      $self->channel,
+      "",
+      {
+        exclusive   => 1,
+        auto_delete => 1,
+      }
+    )
+  );
 
   # Bind the new queue to the exchange using the routing key
   $logger->info("Binding queue");

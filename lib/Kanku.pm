@@ -277,7 +277,16 @@ websocket_on_open sub {
       $mq->connect(no_retry=>1);
       $mq->routing_key("kanku.notify");
       debug 'connected successfully';
-      $qn = $mq->queue->queue_declare(1,'');
+      # In RabbitMQ 4.x+, transient non-exclusive queues are deprecated and
+      # rejected with error 541 (INTERNAL_ERROR). Declare exclusive queue.
+      $qn = $mq->queue->queue_declare(
+        1,
+        '',
+        {
+          exclusive   => 1,
+          auto_delete => 1,
+        }
+      );
       debug "declared queue $qn successfully";
       $mq->queue_name($qn);
       debug "starting queue bind $qn";

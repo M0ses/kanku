@@ -78,6 +78,22 @@ has '+exchange_name'  => ( default => 'amq.direct');
 has '+routing_key'    => ( default => '');
 has '+ssl_cacert'    => ( default => '');
 
+# In RabbitMQ 4.x+, transient non-exclusive queues are deprecated and
+# rejected with AMQP error 541 (INTERNAL_ERROR). Dynamic per-process queues
+# must be declared as exclusive (exclusive => 1) or durable (durable => 1).
+# We default queue_exclusive and queue_auto_delete to 1 for ephemeral queues.
+has [qw/
+  queue_passive
+  queue_durable
+  queue_exclusive
+  queue_auto_delete
+/] => (is => 'rw', isa => 'Bool');
+
+has '+queue_passive'     => (default => 0);
+has '+queue_durable'     => (default => 0);
+has '+queue_exclusive'   => (default => 1);
+has '+queue_auto_delete' => (default => 1);
+
 has queue => (
 	  is	  => 'rw',
 	  isa	  => 'Object',
@@ -161,15 +177,19 @@ sub connect {
 sub connect_info {
   my ($self) = @_;
   return  {
-    host            => $self->host,
-    vhost           => $self->vhost,
-    user            => $self->user,
-    password        => $self->password,
-    port            => $self->port,
-    ssl             => $self->ssl,
-    ssl_cacert      => $self->ssl_cacert,
-    ssl_verify_host => $self->ssl_verify_host,
-    ssl_init        => $self->ssl_init,
+    host              => $self->host,
+    vhost             => $self->vhost,
+    user              => $self->user,
+    password          => $self->password,
+    port              => $self->port,
+    ssl               => $self->ssl,
+    ssl_cacert        => $self->ssl_cacert,
+    ssl_verify_host   => $self->ssl_verify_host,
+    ssl_init          => $self->ssl_init,
+    queue_passive     => $self->queue_passive,
+    queue_durable     => $self->queue_durable,
+    queue_exclusive   => $self->queue_exclusive,
+    queue_auto_delete => $self->queue_auto_delete,
   };
 }
 #
@@ -230,7 +250,17 @@ sub publish {
 sub create_queue {
   my ($self, %opts) = @_;
 
-  while ( my ($key, $value) = each(%opts)) { $self->$key($opts{$key}) if defined($value) }
+  # Map queue declaration options (e.g. exclusive => 1) to queue_* attributes
+  for my $opt (qw/passive durable exclusive auto_delete/) {
+    my $k = "queue_$opt";
+    if (exists $opts{$opt}) {
+      $opts{$k} = delete $opts{$opt};
+    }
+  }
+
+  while ( my ($key, $value) = each(%opts)) {
+    $self->$key($opts{$key}) if $self->can($key) && defined($value);
+  }
 
   $self->logger->debug(
     "Creating new queue ('".
@@ -245,9 +275,20 @@ sub create_queue {
 
   my $mq = $self->queue;
 
+  # In RabbitMQ 4.x+, transient non-exclusive queues are deprecated and
+  # rejected by default with error 541 (INTERNAL_ERROR). Dynamic per-process
+  # queues must be declared as exclusive (exclusive => 1) or durable.
+  my $queue_opts = {
+    passive     => $self->queue_passive ? 1 : 0,
+    durable     => $self->queue_durable ? 1 : 0,
+    exclusive   => $self->queue_exclusive ? 1 : 0,
+    auto_delete => $self->queue_auto_delete ? 1 : 0,
+  };
+
   my $qn = $mq->queue_declare(
     $self->channel,
-    ($self->queue_name || '')
+    ($self->queue_name || ''),
+    $queue_opts
   );
 
   $self->queue_name($qn);
@@ -267,7 +308,11 @@ sub create_queue {
       )
   );
 
-  $self->logger->debug("Started consuming ".$self->queue_name."' (".$self->routing_key.") as consumer_id ".$self->consumer_id);
+  $self->logger->debug(
+    "Started consuming " . $self->queue_name .
+    "' (" . $self->routing_key . ") as consumer_id " .
+    $self->consumer_id
+  );
 
   return $qn;
 }
