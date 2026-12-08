@@ -124,6 +124,20 @@ This handler logs into serial console and waits for all systemd jobs to finish
 
 =head1 CONTEXT
 
+=head2 getters
+
+  domain_name
+
+  login_user
+
+  login_pass
+
+=head2 setters
+
+NONE
+
 =head1 DEFAULTS
+
+NONE
 
 =cut

@@ -18,7 +18,7 @@ package Kanku::Roles::NotifyQueue;
 
 =head1 NAME
 
- Kanku::Roles::NotifyQueue - A role for NotifyQueue's
+Kanku::Roles::NotifyQueue - A role for NotifyQueue's
 
 =head1 SYNOPSIS
 

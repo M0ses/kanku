@@ -71,7 +71,7 @@ Here is an example how to configure the module in your jobs file or KankuFile
 
 =head1 DESCRIPTION
 
-This handler simply waits for given delay in seconds and the reason wil be logged for documenation purposes.
+This handler simply waits for given delay in seconds and the reason will be logged for documentation purposes.
 
 
 =head1 OPTIONS
@@ -94,7 +94,9 @@ NONE
 
 =head1 DEFAULTS
 
-    reason                : "Not configured"    images_dir     /var/lib/libvirt/images
+    delay                 : 0
+
+    reason                : "Not configured"
 
 
 =cut

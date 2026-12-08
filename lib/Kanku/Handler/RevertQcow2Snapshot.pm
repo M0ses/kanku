@@ -84,12 +84,12 @@ Here is an example how to configure the module in your jobs file or KankuFile
 
 =head1 DESCRIPTION
 
-This handler creates a new disk from the given parameters.
+This handler reverts a qcow2 snapshot using qemu-img.
 
 
 =head1 OPTIONS
 
-    disk_image_file       : filename of the disk to create
+    disk_image_file       : filename of the qcow2 disk image
 
     snapshot_id           : id of snapshot to revert to
 
@@ -98,9 +98,15 @@ This handler creates a new disk from the given parameters.
 
 =head2 getters
 
+NONE
+
 =head2 setters
 
+NONE
+
 =head1 DEFAULTS
+
+NONE
 
 =cut
 

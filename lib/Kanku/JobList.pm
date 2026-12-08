@@ -29,6 +29,8 @@ has "context" => (
 
 has [qw/db_object/ ] => ( is => 'rw', isa => 'Object' );
 
+=head1 METHODS
+
 =head2 get_last_run_result - Get result from the latest previous run
 
 =cut

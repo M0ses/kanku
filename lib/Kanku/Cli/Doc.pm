@@ -24,10 +24,10 @@ extends qw(Kanku::Cli);
 
 #use Kanku::Util::VM;
 
-command_short_description  'Show documenation for kanku libraries';
+command_short_description  'Show documentation for kanku libraries';
 
 command_long_description '
-This command shows documenation for kanku libraries
+This command shows documentation for kanku libraries
 ';
 
 #option '+format' => (default=>'view');

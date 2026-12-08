@@ -18,7 +18,7 @@ package Kanku::NotifyQueue::RabbitMQ;
 
 =head1 NAME
 
- Kanku::NotifyQueue - A class to send notifications from daemons to rabbitmq
+Kanku::NotifyQueue::RabbitMQ - A class to send notifications from daemons to rabbitmq
 
 =head1 SYNOPSIS
 
@@ -27,7 +27,7 @@ package Kanku::NotifyQueue::RabbitMQ;
     message => '...'
   };
 
-  my $nq = Kanku::NotifyQueue->new();
+  my $nq = Kanku::NotifyQueue::RabbitMQ->new();
   $nq->prepare();
   $nq->send($notification);
 

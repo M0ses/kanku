@@ -63,7 +63,7 @@ sub get_ipaddress {
 #
 sub restart {
   my ($self, $interface) = @_;
-  $self->cmd("ifdown $interface;ifup $interface");
+  $self->cmd("wicked ifdown $interface;wicked ifup $interface");
   return;
 }
 

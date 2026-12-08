@@ -330,7 +330,7 @@ Here is an example how to configure the module in your jobs file or KankuFile
 
 =head1 DESCRIPTION
 
-This handler downloads a file from a given url to the local filesystem and sets vm_image_file.
+This handler downloads and prepares a Vagrant box image from Vagrant Cloud or a configured base URL.
 
 =head1 OPTIONS
 
@@ -365,7 +365,15 @@ This handler downloads a file from a given url to the local filesystem and sets 
 
 =head1 DEFAULTS
 
-NONE
+  base_url    : https://app.vagrantup.com
+
+  box         : opensuse/Tumbleweed.x86_64
+
+  box_version : latest
+
+  login_user  : vagrant
+
+  login_pass  : vagrant
 
 =cut
 

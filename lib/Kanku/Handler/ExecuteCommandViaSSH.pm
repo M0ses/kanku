@@ -149,7 +149,7 @@ Here is an example how to configure the module in your jobs file or KankuFile
 
 =head1 DESCRIPTION
 
-This handler will connect to the ipaddress stored in job context and excute the configured commands
+This handler will connect to the ipaddress stored in job context and execute the configured commands
 
 
 =head1 OPTIONS

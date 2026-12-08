@@ -203,7 +203,7 @@ In a KankuFile it should be used without and options.
 
       users             : array of users to deploy your Profile
 
-      tasks             : array of tasks to execute for profle deployment. Each
+      tasks             : array of tasks to execute for profile deployment. Each
                           task requires a 'cmd'. 'cmd' can be one of the following
 			  * cp (uses scp)
 			    * src
@@ -219,15 +219,13 @@ In a KankuFile it should be used without and options.
 			    * recursive
 			  * mkdir
 			    * path
-      commands          : array of commands to execute
-
 
 
 =head1 CONTEXT
 
 =head2 getters
 
-NONE
+ ipaddress
 
 =head2 setters
 

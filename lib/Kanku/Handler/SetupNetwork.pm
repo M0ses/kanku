@@ -345,14 +345,32 @@ Here is an example how to configure the module in your jobs file or KankuFile
 
 =head1 DESCRIPTION
 
-This handler set`s up your Network configuration
+This handler sets up your network configuration
 
 =head1 OPTIONS
 
-  interfaces - An array of strings which include your public ssh key
+  interfaces : list of network interface configurations
+
+  resolv     : DNS resolver settings (nameserver, search, domain)
+
+  routes     : static routing table definitions
 
 =head1 CONTEXT
 
+=head2 getters
+
+  domain_name
+
+  login_user
+
+  login_pass
+
+=head2 setters
+
+NONE
+
 =head1 DEFAULTS
+
+NONE
 
 =cut

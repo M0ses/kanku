@@ -235,7 +235,11 @@ sub connect {
   my $auth_result;
 
   if ( $key_auth ) {
-    $auth_result = $ssh->auth_publickey_auto();
+    my %auth_opts;
+    # Libssh::Session::auth_publickey_auto takes 'passphrase' to decrypt
+    # password-protected private keys if one is configured.
+    $auth_opts{passphrase} = $self->passphrase if ( $self->passphrase );
+    $auth_result = $ssh->auth_publickey_auto(%auth_opts);
   } elsif ( $self->auth_type eq 'password' ) {
     $logger->debug('Using password authentication');
     $auth_result = $ssh->auth_password(password => $self->password);
@@ -287,7 +291,7 @@ __END__
 
 =head1 NAME
 
-Kanku::Roles::SSH - A generic role for handling ssh connections using Net::SSH2
+Kanku::Roles::SSH - Role for handling SSH connections with Libssh::Session
 
 =head1 SYNOPSIS
 
@@ -310,22 +314,22 @@ Kanku::Roles::SSH - A generic role for handling ssh connections using Net::SSH2
 
 =head1 DESCRIPTION
 
-This module contains a generic role for handling ssh connections in kanku using Net::SSH2
+This module contains a generic role for handling ssh connections in kanku
+using Libssh::Session
 
 =head1 METHODS
 
-
 =head2 get_defaults
 
-
+Set default key paths from configuration or $HOME/.ssh if not provided.
 
 =head2 connect
 
-
+Establish SSH connection and authenticate via agent, publickey, or password.
 
 =head2 exec_command
 
-
+Execute a command on the remote host and return the execution result hashref.
 
 =head1 ATTRIBUTES
 
@@ -343,9 +347,9 @@ This module contains a generic role for handling ssh connections in kanku using 
 
   job               : a Kanku::Job object (required for context)
 
-  ssh2              : a Net::SSH2 object (usually created by role itself)
+  ssh               : a Libssh::Session object (created by role during connect)
 
-  auth_type	    : SEE Net::SSH2 for further information
+  auth_type         : authentication method (agent, publickey, or password)
 
 =head1 CONTEXT
 

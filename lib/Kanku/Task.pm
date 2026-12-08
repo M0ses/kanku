@@ -60,7 +60,7 @@ has 'scheduler'  => (is=>'rw',isa=>'Object');
 
 has 'module'     => (is=>'rw',isa=>'Str');
 
-=head2 description    - name of the Kanku::Handler::* module to be executed
+=head2 description    - Optional description of the task
 
 =cut
 

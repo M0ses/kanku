@@ -4,7 +4,7 @@ Kanku::Util - Documentation about Kanku::Util::* modules
 
 =head1 DESCRIPTION
 
-Kanku util modules provide functionality used by one or more Hanlders.
+Kanku util modules provide functionality used by one or more handlers.
 
 =head1 MODULES
 
@@ -14,9 +14,13 @@ Kanku util modules provide functionality used by one or more Hanlders.
 
 =item L<Kanku::Util::DoD>
 
-=item L<Kanku::Util::HTTPMirror>
-
 =item L<Kanku::Util::IPTables>
+
+=item L<Kanku::Util::NSpawn>
+
+=item L<Kanku::Util::NSpawn::Console>
+
+=item L<Kanku::Util::NSpawn::VM>
 
 =item L<Kanku::Util::VM>
 

@@ -207,28 +207,31 @@ __END__
 
 =head1 NAME
 
-Kanku::Handler::ImageDownload
+Kanku::Handler::ContainerDownload - download and import container images
 
 =head1 SYNOPSIS
 
 Here is an example how to configure the module in your jobs file or KankuFile
 
   -
-    use_module: Kanku::Handler::ImageDownload
+    use_module: Kanku::Handler::ContainerDownload
     options:
-      url: http://example.com/path/to/image.qcow2
-      output_file: /tmp/mydomain.qcow2
+      url: http://example.com/path/to/container.tar.xz
+      container_name: mycontainer
 
 
 =head1 DESCRIPTION
 
-This handler downloads a file from a given url to the local filesystem and sets vm_image_file.
+This handler downloads a container tarball from a given url and imports it
+using machinectl pull-tar.
 
 =head1 OPTIONS
 
-  url             : url to download file from
+  url             : url to download container from
 
-  vm_image_file   : absolute path to file where image will be store in local filesystem
+  container_name  : name of container to import image into
+
+  vm_image_file   : absolute path to file where image will be stored
 
   offline         : proceed in offline mode (skip download and lookup last
                     downloaded image in database)
@@ -240,11 +243,11 @@ This handler downloads a file from a given url to the local filesystem and sets 
 
   vm_image_url
 
-  domain_name
+  obs_direct_url
 
 =head2 setters
 
-  vm_image_file
+NONE
 
 =head1 DEFAULTS
 

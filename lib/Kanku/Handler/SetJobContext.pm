@@ -146,7 +146,7 @@ This handler will set the given variables in the job context
 
 =head1 OPTIONS
 
-For further explaination of these options please have a look at the corresponding modules.
+For further explanation of these options please have a look at the corresponding modules.
 
       accessmode_9p
 

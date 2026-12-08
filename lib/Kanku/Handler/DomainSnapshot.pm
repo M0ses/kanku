@@ -75,7 +75,7 @@ __END__
 
 =head1 NAME
 
-Kanku::Handler::DomainSnapshot
+Kanku::Handler::DomainSnapshot - Manage domain snapshots
 
 =head1 SYNOPSIS
 
@@ -84,8 +84,8 @@ Here is an example how to configure the module in your jobs file or KankuFile
   -
     use_module: Kanku::Handler::DomainSnapshot
     options:
-      delay: 120
-      reason: Give XY the change to finish his job
+      action: create
+      name: my-snapshot
 
 =head1 DESCRIPTION
 
@@ -95,7 +95,7 @@ This handler helps you to manage domain snapshots.
 =head1 OPTIONS
 
 
-    command             : possible commands: create/delete/revert
+    action              : possible actions: create/revert/remove
 
     name                : name of snapshot
 
@@ -104,7 +104,13 @@ This handler helps you to manage domain snapshots.
 
 =head2 getters
 
-NONE
+    domain_name
+
+    login_user
+
+    login_pass
+
+    snapshot_name
 
 =head2 setters
 
@@ -112,7 +118,7 @@ NONE
 
 =head1 DEFAULTS
 
-    command		: create
+    action		: create
 
     name		: current
 

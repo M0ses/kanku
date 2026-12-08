@@ -368,6 +368,8 @@ Kanku - Bridging the gap between OBS and developers
 
 =head1 DOCUMENTATION
 
+=head2 L<Kanku::Intro>
+
 =head2 L<Kanku::Handler>
 
 =head2 L<Kanku::Util>

@@ -6,7 +6,7 @@ package Kanku::Schema::Result::JobWaitFor;
 
 =head1 NAME
 
-Kanku::Schema::Result::JobWaitFor;
+Kanku::Schema::Result::JobWaitFor
 
 =cut
 
@@ -15,7 +15,7 @@ use warnings;
 
 use base 'DBIx::Class::Core';
 
-=head1 TABLE: C<user_roles>
+=head1 TABLE: C<job_wait_for>
 
 =cut
 

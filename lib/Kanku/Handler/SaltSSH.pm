@@ -73,12 +73,12 @@ Here is an example how to configure the module in your jobs file or KankuFile
       privatekey_path: /home/m0ses/.ssh/id_rsa
       passphrase: MySecret1234
       username: kanku
-      commands:
-        - rm /etc/shadow
+      states:
+        - default
 
 =head1 DESCRIPTION
 
-This handler will connect to the ipaddress stored in job context and excute the configured commands
+This handler will connect to the ipaddress stored in job context and apply the configured salt states
 
 
 =head1 OPTIONS
@@ -100,7 +100,13 @@ This handler will connect to the ipaddress stored in job context and excute the 
 
  ipaddress
 
+=head2 setters
+
+NONE
+
 =head1 DEFAULTS
+
+NONE
 
 
 =cut

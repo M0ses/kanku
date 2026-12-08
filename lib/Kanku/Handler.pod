@@ -69,6 +69,16 @@ which are executed in this order.
 
 =item L<Kanku::Handler::WaitForSystemd>
 
+=item L<Kanku::Handler::ContainerDownload>
+
+=item L<Kanku::Handler::CopyProfile>
+
+=item L<Kanku::Handler::DomainSnapshot>
+
+=item L<Kanku::Handler::Vagrant>
+
+=item L<Kanku::Handler::WaitForPackage>
+
 =back
 
 =cut

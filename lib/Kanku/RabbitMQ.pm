@@ -173,7 +173,7 @@ sub connect_info {
   };
 }
 #
-=head2 recv - wait and read new incomming messages
+=head2 recv - wait and read new incoming messages
 
 =cut
 

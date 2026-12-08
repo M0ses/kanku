@@ -349,7 +349,9 @@ sub logout {
   $self->user_is_logged_in(0);
 }
 
-=head1 cmd - execute one or more commands on cli
+=head1 METHODS
+
+=head2 cmd - execute one or more commands on cli
 
   $con->cmd("mkdir -p /tmp/kanku","mount /tmp/kanku");
 
@@ -412,7 +414,7 @@ sub cmd {
   return $results;
 }
 
-=head1 get_ipaddress - get ip address for given interface
+=head2 get_ipaddress - get ip address for given interface
 
 Both arguments "interface" and "timeout" are mandatory
 

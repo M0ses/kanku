@@ -112,7 +112,9 @@ It tries to find the next free port and configure a port forwarding with iptable
 
 =head1 OPTIONS
 
-    domain_name           : name of domain to create
+    domain_name           : name of domain to forward ports to
+
+    host_interface        : interface on host to bind forwarded ports (e.g. br0)
 
     forward_port_list     : list of ports to forward from host_interface`s IP to VM
 
@@ -126,8 +128,11 @@ It tries to find the next free port and configure a port forwarding with iptable
 
 =head2 setters
 
+NONE
 
 =head1 DEFAULTS
+
+NONE
 
 
 =cut

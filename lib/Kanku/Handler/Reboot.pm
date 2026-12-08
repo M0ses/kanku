@@ -213,6 +213,8 @@ This handler reboots the VM and optional waits for network and console.
 
 =head2 setters
 
+NONE
+
 =head1 DEFAULTS
 
     wait_for_console : 1 (true)
@@ -223,7 +225,7 @@ This handler reboots the VM and optional waits for network and console.
 
     allow_ip_change  : 0 (false)
 
-    login_timout     : defaults to Kanku::Util::VM::Console
+    login_timeout    : defaults to Kanku::Util::VM::Console
 
 =cut
 

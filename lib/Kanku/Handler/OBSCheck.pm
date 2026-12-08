@@ -369,7 +369,7 @@ Here is an example how to configure the module in your jobs file or KankuFile
 
 =head1 DESCRIPTION
 
-This handler downloads a file from a given url to the local filesystem and sets vm_image_file.
+This handler queries the Open Build Service (OBS) for package build results and sets vm_image_url in the job context.
 
 =head1 OPTIONS
 

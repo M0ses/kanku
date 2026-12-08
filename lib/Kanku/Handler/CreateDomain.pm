@@ -874,16 +874,16 @@ If configured a port_forward_list, it tries to find the next free port and confi
     management_network    : Name of virtual network on host.
                             Used to get guest ip address from DHCP server.
 
-    network_name          : Name of virtual network on host (default: default)
+    network_name          : Name of virtual network on host (default: kanku-devel)
                             Used as domain.network_name in guests xml template
 
-    network_bridge        : Name of bridge interface on host (default: br0)
+    network_bridge        : Name of bridge interface on host (default: virbr0)
                             Used as domain.network_bridge in guests xml template
 
     forward_port_list     : list of ports to forward from host_interface`s IP to VM
                             DONT USE IN DISTRIBUTED ENV - SEE Kanku::Handler::PortForward
 
-    memory                : memory in KB to be used by VM
+    memory                : memory to be used by VM (e.g. 2G or integer KB)
 
     vcpu                  : number of cpus for VM
 
@@ -891,11 +891,11 @@ If configured a port_forward_list, it tries to find the next free port and confi
 
     cache_dir		  : set directory for caching images
 
-    mnt_dir_9p		  : set diretory to mount current working directory in vm. Only used if use_9p is set to true. (default: '/tmp/kanku')
+    mnt_dir_9p		  : set directory to mount current working directory in vm. Only used if use_9p is set to true. (default: '/tmp/kanku')
 
     noauto_9p		  : set noauto option for 9p directory in fstab.
 
-    root_disk_size        : define size of root disk (WARNING: only availible with raw images)
+    root_disk_size        : define size of root disk (WARNING: only available with raw images)
 
     additional_disks      : Array of additional disk images to use in VM
 
@@ -970,7 +970,7 @@ If configured a port_forward_list, it tries to find the next free port and confi
 
  vcpu           1
 
- memory         1024 MB
+ memory         2G
 
  use_9p         0
 

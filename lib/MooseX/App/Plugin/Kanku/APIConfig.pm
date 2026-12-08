@@ -43,15 +43,15 @@ __END__
 
 =head1 NAME
 
-MooseX::App::Plugin::Config - Config files your MooseX::App applications
+MooseX::App::Plugin::Kanku::APIConfig - Config files for MooseX::App applications
 
 =head1 SYNOPSIS
 
 In your base class:
 
  package MyApp;
- use MooseX::App qw(Config);
- 
+ use MooseX::App qw(Kanku::APIConfig);
+
  option 'global_option' => (
      is          => 'rw',
      isa         => 'Int',
@@ -62,7 +62,7 @@ In your command class:
  package MyApp::Some_Command;
  use MooseX::App::Command;
  extends qw(MyApp);
- 
+
  option 'some_option' => (
      is          => 'rw',
      isa         => 'Str',
@@ -79,15 +79,15 @@ Now create a config file (see L<Config::Any>) eg. a yaml file:
 
 The user can now call the program with a config file:
 
- bash$ myapp some_command --config /path/to/config.yml
+ bash$ myapp some_command --api_config /path/to/config.yml
 
 =head1 METHODS
 
-=head2 config
+=head2 api_config
 
 Read the config filename
 
-=head2 _config_data
+=head2 _api_config_data
 
 The full content of the loaded config file
 

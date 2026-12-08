@@ -146,6 +146,20 @@ This handler logs into serial console and executes the configured commands
 
 =head1 CONTEXT
 
+=head2 getters
+
+  domain_name
+
+  login_user
+
+  login_pass
+
+=head2 setters
+
+NONE
+
 =head1 DEFAULTS
+
+NONE
 
 =cut

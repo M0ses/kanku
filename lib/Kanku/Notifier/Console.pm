@@ -54,7 +54,7 @@ Kanku::Notifier::Console
 
 =head1 DESCRIPTION
 
-This notifier module allows you to print a message on the consoel
+This notifier module allows you to print a message on the console
 
 =head1 SEE ALSO
 

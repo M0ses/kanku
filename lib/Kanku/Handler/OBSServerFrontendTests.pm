@@ -173,7 +173,7 @@ frontend test suite (smoketests)
 
     jump_host:      <ip_of_execution_host>
 
-    git_url:        <url to pull open-build-serivce sources>
+    git_url:        <url to pull open-build-service sources>
 
     git_revision:   <revision/tag/branch to checkout>
 

@@ -216,7 +216,7 @@ Here is an example how to configure the module in your jobs file or KankuFile
     use_module: Kanku::Handler::ImageDownload
     options:
       url: http://example.com/path/to/image.qcow2
-      output_file: /tmp/mydomain.qcow2
+      vm_image_file: /tmp/mydomain.qcow2
 
 
 =head1 DESCRIPTION
@@ -227,7 +227,7 @@ This handler downloads a file from a given url to the local filesystem and sets 
 
   url             : url to download file from
 
-  vm_image_file   : absolute path to file where image will be store in local filesystem
+  vm_image_file   : absolute path to file where image will be stored in local filesystem
 
   offline         : proceed in offline mode (skip download and lookup last
                     downloaded image in database)

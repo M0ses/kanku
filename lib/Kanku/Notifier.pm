@@ -53,10 +53,13 @@ kanku_url: If not given, it will use http://localhost/kanku
 
 =over
 
+=item L<Kanku::Notifier::Console>
+
 =item L<Kanku::Notifier::Sendmail>
 
 =item L<Kanku::Notifier::NSCA>
 
+=item L<Kanku::Notifier::NSCAng>
 
 =back
 

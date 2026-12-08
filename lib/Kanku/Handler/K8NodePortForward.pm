@@ -126,7 +126,7 @@ Kanku::Handler::K8NodePortForward
 Here is an example how to configure the module in your jobs file or KankuFile
 
   -
-    use_module: Kanku::Handler::ExecuteCommandViaSSH
+    use_module: Kanku::Handler::K8NodePortForward
     options:
       context2env:
         ipaddress:
