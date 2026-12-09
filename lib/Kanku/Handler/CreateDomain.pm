@@ -161,7 +161,23 @@ has use_9p => (
   builder => '_build_use_9p',
 );
 sub _build_use_9p {
+  my $self = shift;
+  # Automatically enable 9p if shared_folders list is defined
+  if ($self->shared_folders && scalar(@{$self->shared_folders})) {
+    return 1;
+  }
   return Kanku::Config::Defaults->get(__PACKAGE__, 'use_9p');
+}
+
+# Configurable list of host directories to share via 9p and mount in guest
+has shared_folders => (
+  is      => 'rw',
+  isa     => 'ArrayRef',
+  lazy    => 1,
+  builder => '_build_shared_folders',
+);
+sub _build_shared_folders {
+  return Kanku::Config::Defaults->get(__PACKAGE__, 'shared_folders') || [];
 }
 
 has "images_dir"     => (
@@ -301,6 +317,11 @@ sub prepare {
   $self->cache_dir($ctx->{cache_dir})           if ($ctx->{cache_dir});
   $self->domain_autostart(1)                    if ($ctx->{domain_autostart});
 
+  $self->shared_folders($ctx->{shared_folders}) if $ctx->{shared_folders};
+  if (@{$self->shared_folders || []}) {
+    $self->use_9p(1);
+  }
+
   if($self->vm_type ne 'nspawn') {
     $self->host_dir_9p($ctx->{host_dir_9p})       if ( ! $self->host_dir_9p  && $ctx->{host_dir_9p});
     $self->accessmode_9p($ctx->{accessmode_9p})   if ( ! $self->accessmode_9p  && $ctx->{accessmode_9p});
@@ -365,10 +386,11 @@ sub _execute_machinectl {
     qw/machinectl read-only/, $self->domain_name, "false"
   ], $logger);
   my $vm = Kanku::Util::NSpawn::VM->new(
-    vm_name     => $self->domain_name,
-    use_9p      => $self->use_9p,
-    host_dir_9p => $self->host_dir_9p,
-    mnt_dir_9p  => $self->mnt_dir_9p,
+    vm_name        => $self->domain_name,
+    use_9p         => $self->use_9p,
+    host_dir_9p    => $self->host_dir_9p,
+    mnt_dir_9p     => $self->mnt_dir_9p,
+    shared_folders => $self->shared_folders,
   );
   my $vm_result = $vm->create_machine;
 
@@ -464,6 +486,7 @@ sub _execute_libvirt {
       login_user            => $self->login_user,
       login_pass            => $self->login_pass,
       use_9p                => $self->use_9p,
+      shared_folders        => $self->shared_folders,
       management_interface  => $self->management_interface,
       management_network    => $self->management_network,
       empty_disks           => $self->empty_disks,
@@ -684,26 +707,71 @@ sub _randomize_passwords {
   }
 }
 
-sub _setup_9p {
-  my ($self,$con) = @_;
+=head2 get_normalized_shared_folders - normalize 9p shares
 
-  return if (! $self->use_9p);
+=cut
 
-  my $mp     = $self->mnt_dir_9p;
+sub get_normalized_shared_folders {
+  my ($self) = @_;
+  my @folders;
 
-  if ($mp) {
-    my $noauto = ($self->noauto_9p) ? ',noauto' : '';
-    $con->cmd(
-      "mkdir -p $mp",
-      "echo \"kankushare $mp 9p trans=virtio,version=9p2000.L,cache=fscache,posixacl,_netdev$noauto 1 0\" >> /etc/fstab",
-      "mount -a",
-      "echo 'force_drivers+=\" 9p 9pnet 9pnet_virtio \"' >> /etc/dracut.conf.d/98-kanku.conf",
-      "dracut --force",
-      # Be aware of the two spaces after delimiter
-      'if [ -f /boot/grub2/device.map ] ;then grub2-install `cut -f2 -d\  /boot/grub2/device.map |head`;else /bin/true;fi',
-      'id kanku || { useradd -m -s /bin/bash kanku && { echo kanku:kankusho | chpasswd ; } ; echo "Added user"; }'
-    );
+  # Include legacy single share if use_9p is active and host/mnt dirs are set
+  if ($self->use_9p && $self->host_dir_9p && $self->mnt_dir_9p) {
+    push @folders, {
+      host_dir   => $self->host_dir_9p,
+      mnt_dir    => $self->mnt_dir_9p,
+      accessmode => $self->accessmode_9p || 'squash',
+      noauto     => $self->noauto_9p ? 1 : 0,
+      target     => 'kankushare',
+    };
   }
+
+  my $idx = 1;
+  for my $folder (@{$self->shared_folders || []}) {
+    next unless $folder->{host_dir} && $folder->{mnt_dir};
+    my $target = $folder->{target} || "kankushare_$idx";
+    $idx++;
+    push @folders, {
+      host_dir   => $folder->{host_dir},
+      mnt_dir    => $folder->{mnt_dir},
+      accessmode => $folder->{accessmode} || $self->accessmode_9p || 'squash',
+      noauto     => $folder->{noauto} ? 1 : 0,
+      target     => $target,
+    };
+  }
+
+  return \@folders;
+}
+
+sub _setup_9p {
+  my ($self, $con) = @_;
+
+  my $folders = $self->get_normalized_shared_folders();
+  return unless @$folders;
+
+  my @cmds;
+  for my $f (@$folders) {
+    my $mp     = $f->{mnt_dir};
+    my $target = $f->{target};
+    my $noauto = $f->{noauto} ? ',noauto' : '';
+    push @cmds,
+      "mkdir -p $mp",
+      "echo \"$target $mp 9p trans=virtio,version=9p2000.L,cache=fscache," .
+      "posixacl,_netdev$noauto 1 0\" >> /etc/fstab";
+  }
+
+  push @cmds,
+    "mount -a",
+    "echo 'force_drivers+=\" 9p 9pnet 9pnet_virtio \"' >> " .
+    "/etc/dracut.conf.d/98-kanku.conf",
+    "dracut --force",
+    # Be aware of the two spaces after delimiter
+    'if [ -f /boot/grub2/device.map ] ;then grub2-install ' .
+    '`cut -f2 -d\  /boot/grub2/device.map |head`;else /bin/true;fi',
+    'id kanku || { useradd -m -s /bin/bash kanku && ' .
+    '{ echo kanku:kankusho | chpasswd ; } ; echo "Added user"; }';
+
+  $con->cmd(@cmds);
 }
 
 sub _setup_hostname {
@@ -888,6 +956,12 @@ If configured a port_forward_list, it tries to find the next free port and confi
     vcpu                  : number of cpus for VM
 
     use_9p                : create a share folder between host and guest using 9p
+
+    shared_folders        : list of host directories to share and mount in VM
+                            * host_dir   - directory on host to share
+                            * mnt_dir    - mount point directory in guest VM
+                            * accessmode - 9p access mode (default: 'squash')
+                            * noauto     - set noauto in fstab (default: 0)
 
     cache_dir		  : set directory for caching images
 

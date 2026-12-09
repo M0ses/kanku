@@ -147,6 +147,11 @@ Kanku::Daemon::TriggerD:
 [% ELSE %]
 # Kanku::Handler::CreateDomain:
 #   pool_name: mypool
+#   shared_folders:
+#     - host_dir: /path/to/host/dir
+#       mnt_dir: /path/to/guest/mount
+#       accessmode: squash
+#       noauto: 0
 
 Kanku::Handler::CopyProfile:
   user: kanku

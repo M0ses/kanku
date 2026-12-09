@@ -165,6 +165,13 @@ has accessmode_9p => (
   default => 'squash',
 );
 
+# List of shared directories between host and guest
+has shared_folders => (
+  is      => 'rw',
+  isa     => 'ArrayRef',
+  default => sub { [] },
+);
+
 has '_unit' => (
   is 	=> 'rw',
   isa 	=> 'HashRef',
@@ -260,21 +267,51 @@ sub process_template {
   };
 
   $logger->debug(" --- use_9p:".$self->use_9p);
-  if ( $self->use_9p ) {
-    my $hd9p = path($self->host_dir_9p);
-    $logger->debug(" --- host_dir_9p: $hd9p");
-    $hd9p->mkdir();
-    $logger->debug(" --- accesmode_9p: ".$self->accessmode_9p);
 
-    $vars->{domain}->{hostshare} = "
-    <filesystem type='mount' accessmode='".$self->accessmode_9p."'>
+  # Consolidate legacy use_9p share and shared_folders list
+  my @shares;
+  if ($self->use_9p && $self->host_dir_9p) {
+    push @shares, {
+      host_dir   => $self->host_dir_9p,
+      accessmode => $self->accessmode_9p || 'squash',
+      target     => 'kankushare',
+    };
+  }
+
+  my $share_idx = 1;
+  for my $folder (@{$self->shared_folders || []}) {
+    next unless $folder->{host_dir};
+    push @shares, {
+      host_dir   => $folder->{host_dir},
+      accessmode => $folder->{accessmode} || $self->accessmode_9p || 'squash',
+      target     => $folder->{target} || "kankushare_$share_idx",
+    };
+    $share_idx++;
+  }
+
+  if (@shares) {
+    my $fs_xml = "";
+    my $fs_idx = 0;
+    for my $share (@shares) {
+      my $hd = path($share->{host_dir});
+      $logger->debug(" --- host_dir_9p: $hd (target: $share->{target})");
+      $hd->mkdir();
+      my $acc    = $share->{accessmode} || 'squash';
+      $logger->debug(" --- accessmode_9p: $acc");
+      my $target = $share->{target};
+      my $alias  = "fs$fs_idx";
+      $fs_idx++;
+
+      $fs_xml .= "
+    <filesystem type='mount' accessmode='$acc'>
       <driver type='path' cache='fscache'/>
-      <source dir='$hd9p'/>
-      <target dir='kankushare'/>
-      <alias name='fs0'/>
+      <source dir='$hd'/>
+      <target dir='$target'/>
+      <alias name='$alias'/>
     </filesystem>
 ";
-
+    }
+    $vars->{domain}->{hostshare} = $fs_xml;
   }
 
   # specify input filename, or file handle, text reference, etc.

@@ -87,6 +87,9 @@ has [qw/
   tmp_image_file
 /] => (is => 'rw', isa => 'Object|Undef');
 
+# Allow passing a list of shared folders into job context
+has shared_folders => (is => 'rw', isa => 'ArrayRef', default => sub { [] });
+
 sub execute {
   my $self = shift;
   my $ctx  = $self->job()->context();
@@ -103,6 +106,12 @@ sub execute {
       $self->logger->debug("Setting variable $var in context to ".$self->$var());
       $ctx->{$var} = $self->$var();
     }
+  }
+
+  if ($self->shared_folders && scalar(@{$self->shared_folders})) {
+    $self->logger->debug("Setting variable shared_folders in context")
+      if $self->logger;
+    $ctx->{shared_folders} = $self->shared_folders;
   }
 
   my $offline_str = $self->offline ? 'yes' : 'no';

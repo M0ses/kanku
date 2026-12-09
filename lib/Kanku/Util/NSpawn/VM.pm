@@ -92,16 +92,46 @@ has mnt_dir_9p => (
   default => '/tmp/kanku',
 );
 
+# List of shared directories between host and container
+has shared_folders => (
+  is      => 'rw',
+  isa     => 'ArrayRef',
+  default => sub { [] },
+);
+
+sub _get_bind_pairs {
+  my ($self) = @_;
+  my @pairs;
+
+  if ($self->use_9p && $self->host_dir_9p && $self->mnt_dir_9p) {
+    push @pairs, [$self->host_dir_9p, $self->mnt_dir_9p];
+  }
+
+  for my $folder (@{$self->shared_folders || []}) {
+    if ($folder->{host_dir} && $folder->{mnt_dir}) {
+      push @pairs, [$folder->{host_dir}, $folder->{mnt_dir}];
+    }
+  }
+
+  return \@pairs;
+}
+
 sub _create_nspawn_config {
   my ($self) = @_;
   my $logger = $self->logger;
 
   my $machine_name = $self->vm_name;
-  my $source = $self->host_dir_9p;
-  my $dest   = $self->mnt_dir_9p;
+  my $pairs        = $self->_get_bind_pairs();
+  return 1 unless @$pairs;
 
-  $logger->warn("use_9p: Shared folders with nspawn containers require running without user namespaces");
-  $logger->warn("use_9p: This is a known limitation - see https://github.com/systemd/systemd/issues/36470");
+  $logger->warn(
+    "use_9p: Shared folders with nspawn containers require " .
+    "running without user namespaces"
+  );
+  $logger->warn(
+    "use_9p: This is a known limitation - see " .
+    "https://github.com/systemd/systemd/issues/36470"
+  );
 
   my $config_dir = Path::Tiny->new("/etc/systemd/nspawn");
 
@@ -115,7 +145,10 @@ sub _create_nspawn_config {
 
   my $config_file = $config_dir->child("$machine_name.nspawn");
 
-  my $config = "[Files]\nBind=$source:$dest\n";
+  my $config = "[Files]\n";
+  for my $p (@$pairs) {
+    $config .= "Bind=$p->[0]:$p->[1]\n";
+  }
 
   $logger->debug("Creating nspawn config file: $config_file");
   
@@ -136,28 +169,35 @@ sub bind_mount {
   my ($self) = @_;
   my $logger = $self->logger;
 
-  return unless $self->use_9p;
+  my $pairs = $self->_get_bind_pairs();
+  return unless @$pairs;
 
   my $machine_name = $self->vm_name;
-  my $source = $self->host_dir_9p;
-  my $dest   = $self->mnt_dir_9p;
-
-  $logger->debug("Creating bind mount: $source -> $dest for machine $machine_name");
-
   my $machine_service = $self->_bus->get_service("org.freedesktop.machine1");
   my $machine_manager = $machine_service->get_object(
     "/org/freedesktop/machine1",
     "org.freedesktop.machine1.Manager"
   );
 
-  eval {
-    $machine_manager->BindMountMachine($machine_name, $source, $dest, 0, 1);
-  };
-  if ($@) {
-    my $err = $@;
-    $logger->debug("D-Bus bind mount failed (expected with user namespaces): $err");
-    $logger->debug("Bind mount will be created via console in PrepareSSH handler instead");
-    return 0;
+  for my $p (@$pairs) {
+    my ($source, $dest) = @$p;
+    $logger->debug(
+      "Creating bind mount: $source -> $dest for machine $machine_name"
+    );
+
+    eval {
+      $machine_manager->BindMountMachine($machine_name, $source, $dest, 0, 1);
+    };
+    if ($@) {
+      my $err = $@;
+      $logger->debug(
+        "D-Bus bind mount failed (expected with user namespaces): $err"
+      );
+      $logger->debug(
+        "Bind mount will be created via console in PrepareSSH handler instead"
+      );
+      return 0;
+    }
   }
 
   $logger->debug("Bind mount created successfully");

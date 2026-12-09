@@ -51,6 +51,7 @@ my $defaults =    {
     vcpu           => 1,
     mnt_dir_9p     => '/tmp/kanku',
     root_disk_bus  => 'virtio',
+    shared_folders => [],
     template       => 'bios-serial-network',
     use_9p         => 0,
   },
