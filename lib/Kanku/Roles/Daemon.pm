@@ -160,7 +160,9 @@ sub prepare_and_run {
     return 0 if fork;
   }
 
-  $self->logger->info(sprintf("Writing to pid file '%s' : %d", $self->pid_file, $$));
+  $self->logger->info(
+    sprintf("Writing to pid file '%s' : %d", $self->pid_file, $$)
+  );
 
   path($self->pid_file)->spew("$$");
 
@@ -169,6 +171,10 @@ sub prepare_and_run {
   $self->run;
 
   $self->finalize_shutdown();
+
+  # Terminate forked daemon child process immediately so it does not
+  # leak back into caller scope or trigger Perl END blocks.
+  POSIX::_exit(0) if ! $self->daemon_options->{foreground};
 
   return 0;
 }

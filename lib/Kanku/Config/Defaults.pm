@@ -46,6 +46,7 @@ my $defaults =    {
     network_name   => 'kanku-devel',
     network_bridge => 'virbr0',
     pool_name      => 'default',
+    cache_9p       => 'mmap',
     image_type     => 'kanku',
     memory         => '2G',
     vcpu           => 1,

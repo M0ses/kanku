@@ -185,7 +185,7 @@ sub _configure_resolver {
     }
   }
 
-  my $resolv_conf = 'echo -en "'.$config_str.'" >'.$config_file;
+  my $resolv_conf = 'echo -en "'.$config_str.'" > '.$config_file;
   $con->cmd($resolv_conf);
   my $nw_cfg = "/etc/sysconfig/network/config";
   $con->cmd("perl -p -i -e 's/.*NETCONFIG_DNS_STATIC_SEARCHLIST=.*/NETCONFIG_DNS_STATIC_SEARCHLIST=\"@searchlist\"/' $nw_cfg ||/bin/true");

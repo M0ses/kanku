@@ -147,10 +147,12 @@ Kanku::Daemon::TriggerD:
 [% ELSE %]
 # Kanku::Handler::CreateDomain:
 #   pool_name: mypool
+#   cache_9p: mmap
 #   shared_folders:
 #     - host_dir: /path/to/host/dir
 #       mnt_dir: /path/to/guest/mount
 #       accessmode: squash
+#       cache: mmap
 #       noauto: 0
 
 Kanku::Handler::CopyProfile:

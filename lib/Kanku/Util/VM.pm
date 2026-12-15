@@ -165,6 +165,13 @@ has accessmode_9p => (
   default => 'squash',
 );
 
+has cache_9p => (
+  is      => 'rw',
+  isa     => 'Str',
+  lazy    => 1,
+  default => 'mmap',
+);
+
 # List of shared directories between host and guest
 has shared_folders => (
   is      => 'rw',
@@ -274,6 +281,7 @@ sub process_template {
     push @shares, {
       host_dir   => $self->host_dir_9p,
       accessmode => $self->accessmode_9p || 'squash',
+      cache      => $self->cache_9p || 'mmap',
       target     => 'kankushare',
     };
   }
@@ -284,6 +292,7 @@ sub process_template {
     push @shares, {
       host_dir   => $folder->{host_dir},
       accessmode => $folder->{accessmode} || $self->accessmode_9p || 'squash',
+      cache      => $folder->{cache} || $self->cache_9p || 'mmap',
       target     => $folder->{target} || "kankushare_$share_idx",
     };
     $share_idx++;
@@ -298,13 +307,15 @@ sub process_template {
       $hd->mkdir();
       my $acc    = $share->{accessmode} || 'squash';
       $logger->debug(" --- accessmode_9p: $acc");
+      my $cache  = $share->{cache} || $self->cache_9p || 'mmap';
+      $logger->debug(" --- cache_9p: $cache");
       my $target = $share->{target};
       my $alias  = "fs$fs_idx";
       $fs_idx++;
 
       $fs_xml .= "
     <filesystem type='mount' accessmode='$acc'>
-      <driver type='path' cache='fscache'/>
+      <driver type='path' cache='$cache'/>
       <source dir='$hd'/>
       <target dir='$target'/>
       <alias name='$alias'/>
@@ -681,8 +692,7 @@ sub get_disk_list {
   my $self    	= shift;
   my %opts    	= @_;
   my $result    = [];
-  my $dom     	= $self->dom;
-  my $xml     	= $opts{xml} || $dom->get_xml_description;
+  my $xml     	= $opts{xml} || $self->dom->get_xml_description;
 
   my $xp        = XML::XPath->new( xml => $xml );
   my $xp_result = $xp->find("//domain/devices/disk");

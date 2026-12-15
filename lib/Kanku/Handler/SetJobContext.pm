@@ -68,7 +68,7 @@ has [qw/
 	login_user	login_pass
 	privatekey_path publickey_path
         ipaddress
-        host_dir_9p	accessmode_9p   snapshot_name
+        host_dir_9p	accessmode_9p   cache_9p        snapshot_name
 	gituser         gitpass         giturl
 	git_revision    gitlab_merge_request_id
     /
@@ -98,7 +98,7 @@ sub execute {
     domain_name vm_template_file host_interface images_dir cache_dir ipaddress
     login_user login_pass
     privatekey_path publickey_path
-    host_dir_9p accessmode_9p
+    host_dir_9p accessmode_9p cache_9p
     vm_image_file management_interface snapshot_name domain_autostart
     gituser gitpass giturl git_revision gitlab_merge_request_id
   /) {
@@ -158,6 +158,8 @@ This handler will set the given variables in the job context
 For further explanation of these options please have a look at the corresponding modules.
 
       accessmode_9p
+
+      cache_9p
 
       cache_dir
 

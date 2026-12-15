@@ -220,6 +220,23 @@ sub _build_host_dir_9p {
 
 has ['accessmode_9p']  => (is => 'rw', isa => 'Str');
 
+has 'cache_9p' => (
+  is      => 'rw',
+  isa     => 'Str',
+  lazy    => 1,
+  builder => '_build_cache_9p',
+);
+sub _build_cache_9p {
+  my ($self) = @_;
+  my $ctx_cache;
+  if ($self->can('job') && $self->job && $self->job->can('context')) {
+    $ctx_cache = $self->job->context->{cache_9p};
+  }
+  return $ctx_cache
+    || Kanku::Config::Defaults->get(__PACKAGE__, 'cache_9p')
+    || 'mmap';
+}
+
 has [qw/
   noauto_9p
   wait_for_systemd
@@ -325,6 +342,8 @@ sub prepare {
   if($self->vm_type ne 'nspawn') {
     $self->host_dir_9p($ctx->{host_dir_9p})       if ( ! $self->host_dir_9p  && $ctx->{host_dir_9p});
     $self->accessmode_9p($ctx->{accessmode_9p})   if ( ! $self->accessmode_9p  && $ctx->{accessmode_9p});
+    $self->cache_9p($ctx->{cache_9p})
+      if (! $self->cache_9p && $ctx->{cache_9p});
     $self->no_wait_for_bootloader(1)              if $self->image_type eq 'vagrant';
   }
 
@@ -508,6 +527,7 @@ sub _execute_libvirt {
 
   $vm->host_dir_9p($self->host_dir_9p) if ($self->host_dir_9p);
   $vm->accessmode_9p($self->accessmode_9p) if ($self->accessmode_9p);
+  $vm->cache_9p($self->cache_9p) if ($self->cache_9p);
 
   $logger->info("Creating domain ".$self->domain_name);
   $vm->create_domain();
@@ -721,6 +741,7 @@ sub get_normalized_shared_folders {
       host_dir   => $self->host_dir_9p,
       mnt_dir    => $self->mnt_dir_9p,
       accessmode => $self->accessmode_9p || 'squash',
+      cache      => $self->cache_9p || 'mmap',
       noauto     => $self->noauto_9p ? 1 : 0,
       target     => 'kankushare',
     };
@@ -735,6 +756,7 @@ sub get_normalized_shared_folders {
       host_dir   => $folder->{host_dir},
       mnt_dir    => $folder->{mnt_dir},
       accessmode => $folder->{accessmode} || $self->accessmode_9p || 'squash',
+      cache      => $folder->{cache} || $self->cache_9p || 'mmap',
       noauto     => $folder->{noauto} ? 1 : 0,
       target     => $target,
     };
@@ -754,9 +776,10 @@ sub _setup_9p {
     my $mp     = $f->{mnt_dir};
     my $target = $f->{target};
     my $noauto = $f->{noauto} ? ',noauto' : '';
+    my $cache  = $f->{cache} || $self->cache_9p || 'mmap';
     push @cmds,
       "mkdir -p $mp",
-      "echo \"$target $mp 9p trans=virtio,version=9p2000.L,cache=fscache," .
+      "echo \"$target $mp 9p trans=virtio,version=9p2000.L,cache=$cache," .
       "posixacl,_netdev$noauto 1 0\" >> /etc/fstab";
   }
 
@@ -961,7 +984,11 @@ If configured a port_forward_list, it tries to find the next free port and confi
                             * host_dir   - directory on host to share
                             * mnt_dir    - mount point directory in guest VM
                             * accessmode - 9p access mode (default: 'squash')
+                            * cache      - 9p cache mode (default: 'mmap',
+                                           e.g. 'none', 'mmap', 'fscache')
                             * noauto     - set noauto in fstab (default: 0)
+
+    cache_9p              : default 9p cache mode (default: 'mmap')
 
     cache_dir		  : set directory for caching images
 
@@ -1009,6 +1036,8 @@ If configured a port_forward_list, it tries to find the next free port and confi
 =head1 CONTEXT
 
 =head2 getters
+
+ cache_9p
 
  domain_name
 
