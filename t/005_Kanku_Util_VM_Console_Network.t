@@ -233,7 +233,7 @@ subtest 'Wicked adapter operations' => sub {
   $adapter->restart('eth0');
   is_deeply(
     $tc->last_cmd,
-    ['ifdown eth0;ifup eth0'],
+    ['wicked ifdown eth0;wicked ifup eth0'],
     'executes wicked restart via ifdown/ifup'
   );
 };

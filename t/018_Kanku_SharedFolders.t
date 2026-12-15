@@ -1,7 +1,7 @@
 use strict;
 use warnings;
 
-use Test::More tests => 16;
+use Test::More tests => 23;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 
@@ -15,21 +15,21 @@ Log::Log4perl->init("$FindBin::Bin/etc/log_to_dev_null.conf");
 require_ok('Kanku::Handler::SetJobContext');
 require_ok('Kanku::Handler::CreateDomain');
 require_ok('Kanku::Util::VM');
+require_ok('Kanku::Test::MockJob');
 
-# Mock Job and Context for Handler testing
-{
-  package Mock::Job;
-  sub new { bless { _ctx => {} }, shift }
-  sub id  { 42 }
-  sub context { shift->{_ctx} }
-}
 
-# Test 1: SetJobContext propagates shared_folders into job context
+# Test 1: SetJobContext propagates shared_folders and cache_9p into context
 {
-  my $job = Mock::Job->new();
+  my $job = Kanku::Test::MockJob->new();
+  is(
+    ref($job->context),
+    'HASH',
+    'Kanku::Test::MockJob context returns a HashRef'
+  );
   my $handler = Kanku::Handler::SetJobContext->new(
     job            => $job,
     logger         => Kanku::Test::MockLogger->new(),
+    cache_9p       => 'none',
     shared_folders => [
       { host_dir => '/host/dir1', mnt_dir => '/guest/dir1' },
       { host_dir => '/host/dir2', mnt_dir => '/guest/dir2' },
@@ -44,6 +44,11 @@ require_ok('Kanku::Util::VM');
     ],
     'SetJobContext correctly propagated shared_folders to context'
   );
+  is(
+    $job->context->{cache_9p},
+    'none',
+    'SetJobContext correctly propagated cache_9p to context'
+  );
 }
 
 # Test 2: CreateDomain default attributes and normalization
@@ -55,6 +60,11 @@ require_ok('Kanku::Util::VM');
     $cd->shared_folders,
     [],
     'CreateDomain default shared_folders is []'
+  );
+  is(
+    $cd->cache_9p,
+    'mmap',
+    'CreateDomain default cache_9p is mmap'
   );
 
   # Legacy use_9p normalization
@@ -71,19 +81,21 @@ require_ok('Kanku::Util::VM');
         host_dir   => '/legacy/host',
         mnt_dir    => '/legacy/guest',
         accessmode => 'squash',
+        cache      => 'mmap',
         noauto     => 0,
         target     => 'kankushare',
       }
     ],
-    'Legacy use_9p correctly normalized with target kankushare'
+    'Legacy use_9p correctly normalized with target kankushare and mmap cache'
   );
 
-  # Multiple shared_folders added alongside legacy share
+  # Multiple shared_folders added alongside legacy share with custom cache
   $cd->shared_folders([
     {
       host_dir   => '/extra/host1',
       mnt_dir    => '/extra/guest1',
       accessmode => 'mapped',
+      cache      => 'none',
       noauto     => 1,
     },
     {
@@ -101,6 +113,7 @@ require_ok('Kanku::Util::VM');
         host_dir   => '/legacy/host',
         mnt_dir    => '/legacy/guest',
         accessmode => 'squash',
+        cache      => 'mmap',
         noauto     => 0,
         target     => 'kankushare',
       },
@@ -108,6 +121,7 @@ require_ok('Kanku::Util::VM');
         host_dir   => '/extra/host1',
         mnt_dir    => '/extra/guest1',
         accessmode => 'mapped',
+        cache      => 'none',
         noauto     => 1,
         target     => 'kankushare_1',
       },
@@ -115,15 +129,16 @@ require_ok('Kanku::Util::VM');
         host_dir   => '/extra/host2',
         mnt_dir    => '/extra/guest2',
         accessmode => 'squash',
+        cache      => 'mmap',
         noauto     => 0,
         target     => 'custom_tag',
       },
     ],
-    'Consolidated normalization preserves legacy share and appends new shares'
+    'Consolidated normalization preserves legacy share and inherits/sets cache'
   );
 }
 
-# Test 3: CreateDomain _setup_9p writes fstab entries for each share
+# Test 3: CreateDomain _setup_9p writes fstab entries with cache option
 {
   @Kanku::Test::MockConsole::CmdBuffer = ();
   my $cd = Kanku::Handler::CreateDomain->new(
@@ -131,7 +146,7 @@ require_ok('Kanku::Util::VM');
     host_dir_9p    => '/host/a',
     mnt_dir_9p     => '/guest/a',
     shared_folders => [
-      { host_dir => '/host/b', mnt_dir => '/guest/b' },
+      { host_dir => '/host/b', mnt_dir => '/guest/b', cache => 'none' },
     ],
   );
 
@@ -140,13 +155,19 @@ require_ok('Kanku::Util::VM');
 
   my @cmds = @Kanku::Test::MockConsole::CmdBuffer;
   ok(grep(/mkdir -p \/guest\/a/, @cmds), 'Created mount directory for share a');
-  ok(grep(/kankushare \/guest\/a 9p/, @cmds), 'Fstab entry for share a');
+  ok(
+    grep(/kankushare \/guest\/a 9p.*cache=mmap/, @cmds),
+    'Fstab entry for share a uses default cache=mmap'
+  );
   ok(grep(/mkdir -p \/guest\/b/, @cmds), 'Created mount directory for share b');
-  ok(grep(/kankushare_1 \/guest\/b 9p/, @cmds), 'Fstab entry for share b');
+  ok(
+    grep(/kankushare_1 \/guest\/b 9p.*cache=none/, @cmds),
+    'Fstab entry for share b uses custom cache=none'
+  );
   ok(grep(/^mount -a$/, @cmds), 'Executed mount -a');
 }
 
-# Test 4: Kanku::Util::VM XML generation for multiple shared folders
+# Test 4: Kanku::Util::VM XML generation for multiple shared folders with cache
 {
   my $tmp1 = Path::Tiny->tempdir;
   my $tmp2 = Path::Tiny->tempdir;
@@ -161,6 +182,7 @@ require_ok('Kanku::Util::VM');
       {
         host_dir   => $tmp2->stringify,
         accessmode => 'passthrough',
+        cache      => 'none',
       }
     ],
   );
@@ -182,18 +204,33 @@ require_ok('Kanku::Util::VM');
     qr{<alias name='fs1'/>},
     'VM hostshare XML includes unique alias fs1'
   );
+  like(
+    $xml,
+    qr{<driver type='path' cache='mmap'/>},
+    'VM hostshare XML uses default cache=mmap for legacy share'
+  );
+  like(
+    $xml,
+    qr{<driver type='path' cache='none'/>},
+    'VM hostshare XML uses custom cache=none for second share'
+  );
 }
 
-# Test 5: Default shared_folders loaded from Kanku::Config::Defaults
+# Test 5: Default shared_folders and cache_9p loaded from Defaults
 {
   my $orig_get = \&Kanku::Config::Defaults::get;
   no warnings 'redefine';
   local *Kanku::Config::Defaults::get = sub {
     my ($class, $pkg, $var) = @_;
-    if ($pkg eq 'Kanku::Handler::CreateDomain' && $var eq 'shared_folders') {
-      return [
-        { host_dir => '/default/host', mnt_dir => '/default/guest' }
-      ];
+    if ($pkg eq 'Kanku::Handler::CreateDomain') {
+      if ($var eq 'shared_folders') {
+        return [
+          { host_dir => '/default/host', mnt_dir => '/default/guest' }
+        ];
+      }
+      if ($var eq 'cache_9p') {
+        return 'mmap';
+      }
     }
     return $orig_get->(@_);
   };
@@ -208,6 +245,11 @@ require_ok('Kanku::Util::VM');
       { host_dir => '/default/host', mnt_dir => '/default/guest' }
     ],
     'CreateDomain inherits default shared_folders from config defaults'
+  );
+  is(
+    $cd_def->cache_9p,
+    'mmap',
+    'CreateDomain inherits default cache_9p from config defaults'
   );
 }
 
